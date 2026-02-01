@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Playfair Display", "Merriweather", "Georgia", serif;
+  --font-sans: "Inter", "system-ui", "sans-serif";
+  
+  --color-school-bg: #FDFCF8;
+  --color-school-navy: #0F172A; /* Deeper, richer navy */
+  --color-school-gold: #D4AF37; /* More metallic gold */
+  --color-school-gray: #78716C; /* Warm stone gray */
+  --color-school-light-gray: #F5F5F4;
+  
+  --animate-fade-in-up: fadeInUp 0.8s ease-out forwards;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+body {
+  background-color: var(--color-school-bg);
+  color: var(--color-school-navy);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-serif);
+}
+
+/* Hide default cursor on desktop to allow custom cursor */
+@media (hover: hover) and (pointer: fine) {
+  body, a, button, [role="button"] {
+    cursor: none !important;
+  }
+}
+
+::selection {
+  background-color: var(--color-school-navy);
+  color: white;
+}
