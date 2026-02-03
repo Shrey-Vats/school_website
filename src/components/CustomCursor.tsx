@@ -1,91 +1,111 @@
 import { useEffect, useState } from 'react';
-import { motion, useMotionValue, useSpring } from 'framer-motion';
+import { motion, useMotionValue, useSpring, type Variants } from 'framer-motion';
 
 export default function CustomCursor() {
-  const [isHovering, setIsHovering] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
+  const [cursorVariant, setCursorVariant] = useState<'default' | 'hover'>('default');
+  
+  const mouseX = useMotionValue(-100);
+  const mouseY = useMotionValue(-100);
 
-  const cursorX = useMotionValue(-100);
-  const cursorY = useMotionValue(-100);
+  const dotSpringConfig = { damping: 30, stiffness: 700, mass: 0.5 };
+  const dotX = useSpring(mouseX, dotSpringConfig);
+  const dotY = useSpring(mouseY, dotSpringConfig);
 
-  const springConfig = { damping: 25, stiffness: 300 };
-  const cursorXSpring = useSpring(cursorX, springConfig);
-  const cursorYSpring = useSpring(cursorY, springConfig);
+  const ringSpringConfig = { damping: 25, stiffness: 250, mass: 0.5 };
+  const ringX = useSpring(mouseX, ringSpringConfig);
+  const ringY = useSpring(mouseY, ringSpringConfig);
 
   useEffect(() => {
     const moveCursor = (e: MouseEvent) => {
-      cursorX.set(e.clientX);
-      cursorY.set(e.clientY);
-      setIsVisible(true);
+      mouseX.set(e.clientX);
+      mouseY.set(e.clientY);
     };
 
-    const handleMouseEnter = (e: MouseEvent) => {
+    const handleMouseOver = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (
-        target.tagName === 'A' ||
-        target.tagName === 'BUTTON' ||
-        target.closest('a') ||
+      const isInteractive = 
+        target.tagName === 'A' || 
+        target.tagName === 'BUTTON' || 
+        target.closest('a') || 
         target.closest('button') ||
-        target.getAttribute('role') === 'button'
-      ) {
-        setIsHovering(true);
-      }
-    };
+        target.getAttribute('role') === 'button';
 
-    const handleMouseLeave = () => {
-      setIsHovering(false);
+      setCursorVariant(isInteractive ? 'hover' : 'default');
     };
 
     window.addEventListener('mousemove', moveCursor);
-    document.addEventListener('mouseover', handleMouseEnter); 
-    document.addEventListener('mouseout', handleMouseLeave);
+    document.addEventListener('mouseover', handleMouseOver);
 
     return () => {
       window.removeEventListener('mousemove', moveCursor);
-      document.removeEventListener('mouseover', handleMouseEnter);
-      document.removeEventListener('mouseout', handleMouseLeave);
+      document.removeEventListener('mouseover', handleMouseOver);
     };
-  }, [cursorX, cursorY]);
+  }, [mouseX, mouseY]);
 
-  // Only render on devices with hover capability
   if (typeof window !== 'undefined' && window.matchMedia && !window.matchMedia('(hover: hover)').matches) {
     return null;
   }
 
+  const ringVariants: Variants = {
+    default: {
+      height: 32,
+      width: 32,
+      backgroundColor: "rgba(255, 255, 255, 0)",
+      borderWidth: "1.5px",
+      borderColor: "#0F172A", // Dark navy for visibility on light bg
+    },
+    hover: {
+      height: 80,
+      width: 80,
+      backgroundColor: "rgba(255, 255, 255, 1)", // Pure white for mix-blend-difference
+      borderWidth: "0px",
+      borderColor: "rgba(255, 255, 255, 0)",
+    }
+  };
+
+  const dotVariants: Variants = {
+    default: {
+      scale: 1,
+      backgroundColor: "#D4AF37", // Gold
+    },
+    hover: {
+      scale: 0, // Hide dot on hover to let the inverted ring be the focus
+      backgroundColor: "#D4AF37",
+    }
+  };
+
   return (
     <>
-      {/* Small Dot (Main Cursor) */}
+      {/* Inverting Follower Ring */}
       <motion.div
-        className="fixed top-0 left-0 w-2 h-2 bg-school-navy rounded-full pointer-events-none z-[100]"
+        className="fixed top-0 left-0 rounded-full pointer-events-none z-[9998] mix-blend-difference"
         style={{
-          x: cursorX,
-          y: cursorY,
-          translateX: '-50%',
-          translateY: '-50%',
-          opacity: isVisible ? 1 : 0,
+          x: ringX,
+          y: ringY,
+          translateX: "-50%",
+          translateY: "-50%",
+        }}
+        variants={ringVariants}
+        animate={cursorVariant}
+        transition={{
+          type: "spring",
+          stiffness: 400,
+          damping: 30,
+          mass: 0.8
         }}
       />
-      
-      {/* Outer Ring (Trailing) */}
+
+      {/* Center Precision Dot */}
       <motion.div
-        className="fixed top-0 left-0 w-8 h-8 border border-school-navy rounded-full pointer-events-none z-[100]"
+        className="fixed top-0 left-0 w-2 h-2 rounded-full pointer-events-none z-[9999]"
         style={{
-          x: cursorXSpring,
-          y: cursorYSpring,
-          translateX: '-50%',
-          translateY: '-50%',
-          opacity: isVisible ? 1 : 0,
+          x: dotX,
+          y: dotY,
+          translateX: "-50%",
+          translateY: "-50%",
         }}
-        animate={{
-          scale: isHovering ? 1.5 : 1,
-          borderColor: isHovering ? 'var(--color-school-gold)' : 'var(--color-school-navy)',
-          backgroundColor: isHovering ? 'rgba(197, 160, 101, 0.1)' : 'transparent',
-        }}
-        transition={{
-          scale: { duration: 0.2 },
-          borderColor: { duration: 0.2 },
-          backgroundColor: { duration: 0.2 }
-        }}
+        variants={dotVariants}
+        animate={cursorVariant}
       />
     </>
   );
